@@ -1,0 +1,117 @@
+version: '3.8'
+
+# ---------------------------------------------------------------------------
+# Development overlay: live code reload via bind mounts + Node's --watch.
+#
+# Run with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# This file only OVERRIDES fields from docker-compose.yml (build target, volumes,
+# command) — infra services (mongodb/redis/zookeeper/kafka) and networking are
+# inherited unchanged from the base file.
+#
+# How the live reload works:
+#   - Each service's "dev" Dockerfile stage installs devDependencies and runs
+#     "npm run dev" (node --watch src/index.js).
+#   - We bind-mount the service's ./src and the shared workspace's ./src straight
+#     from the host into the container, so edits on your machine are seen
+#     immediately inside the container without rebuilding the image.
+#   - We mount node_modules as an ANONYMOUS volume (no host path) so the
+#     container's own installed node_modules (built for Linux/the container arch)
+#     isn't shadowed by the host's ./node_modules, which may be missing or built
+#     for a different OS/architecture.
+# ---------------------------------------------------------------------------
+
+services:
+  auth-service:
+    build:
+      target: dev
+    volumes:
+      - ./services/auth-service/src:/app/services/auth-service/src
+      - ./shared/src:/app/shared/src
+      - /app/services/auth-service/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  portfolio-service:
+    build:
+      target: dev
+    volumes:
+      - ./services/portfolio-service/src:/app/services/portfolio-service/src
+      - ./shared/src:/app/shared/src
+      - /app/services/portfolio-service/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  order-service:
+    build:
+      target: dev
+    volumes:
+      - ./services/order-service/src:/app/services/order-service/src
+      - ./shared/src:/app/shared/src
+      - /app/services/order-service/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  matching-engine:
+    build:
+      target: dev
+    volumes:
+      - ./services/matching-engine/src:/app/services/matching-engine/src
+      - ./shared/src:/app/shared/src
+      - /app/services/matching-engine/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  market-data-service:
+    build:
+      target: dev
+    volumes:
+      - ./services/market-data-service/src:/app/services/market-data-service/src
+      - ./shared/src:/app/shared/src
+      - /app/services/market-data-service/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  notification-service:
+    build:
+      target: dev
+    volumes:
+      - ./services/notification-service/src:/app/services/notification-service/src
+      - ./shared/src:/app/shared/src
+      - /app/services/notification-service/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  api-gateway:
+    build:
+      target: dev
+    volumes:
+      - ./services/api-gateway/src:/app/services/api-gateway/src
+      - ./shared/src:/app/shared/src
+      - /app/services/api-gateway/node_modules
+      - /app/shared/node_modules
+    command: npm run dev
+
+  # Frontend dev: run Vite's own dev server (HMR) instead of the Nginx production
+  # build. We override the entire build to a lightweight ad-hoc image since the
+  # production Dockerfile's final stage is Nginx, which has no Node/Vite in it.
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: deps
+    image: stock-sim-frontend-dev
+    container_name: stock-sim-frontend-dev
+    working_dir: /app/frontend
+    volumes:
+      - ./frontend/src:/app/frontend/src
+      - ./frontend/index.html:/app/frontend/index.html
+      - ./frontend/vite.config.js:/app/frontend/vite.config.js
+      - /app/frontend/node_modules
+    ports:
+      - '5173:5173'
+    environment:
+      VITE_API_URL: /api
+      VITE_SOCKET_URL: http://localhost:3006
+    command: npm run dev -- --host 0.0.0.0

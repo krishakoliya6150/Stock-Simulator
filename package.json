@@ -1,0 +1,24 @@
+{
+  "name": "stock-exchange-simulator",
+  "version": "1.0.0",
+  "description": "Production-grade Stock Exchange Simulator with microservices, Kafka, Redis, and WebSockets",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "services/*",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "dev": "concurrently -n gateway,auth,portfolio,order,matching,market,notify,frontend -c blue,green,yellow,cyan,magenta,red,white,gray \"npm run dev -w api-gateway\" \"npm run dev -w auth-service\" \"npm run dev -w portfolio-service\" \"npm run dev -w order-service\" \"npm run dev -w matching-engine\" \"npm run dev -w market-data-service\" \"npm run dev -w notification-service\" \"npm run dev -w frontend\"",
+    "dev:services": "concurrently -n gateway,auth,portfolio,order,matching,market,notify -c blue,green,yellow,cyan,magenta,red,white \"npm run dev -w api-gateway\" \"npm run dev -w auth-service\" \"npm run dev -w portfolio-service\" \"npm run dev -w order-service\" \"npm run dev -w matching-engine\" \"npm run dev -w market-data-service\" \"npm run dev -w notification-service\"",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
